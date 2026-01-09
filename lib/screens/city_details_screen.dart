@@ -11,6 +11,9 @@ import '../services/place_service.dart';
 import '../services/weather_service.dart';
 import '../services/trip_storage_service.dart';
 
+const fallbackImage =
+    "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee";
+
 class CityDetailsScreen extends StatefulWidget {
   final City city;
   const CityDetailsScreen({super.key, required this.city});
@@ -29,7 +32,6 @@ class _CityDetailsScreenState extends State<CityDetailsScreen> {
   final TextEditingController tripNameController = TextEditingController();
 
   bool loadingPlaces = true;
-  bool loadingWeather = true;
   Weather? weather;
 
   @override
@@ -43,6 +45,28 @@ class _CityDetailsScreenState extends State<CityDetailsScreen> {
       startDate == null || endDate == null
           ? 0
           : endDate!.difference(startDate!).inDays + 1;
+
+  bool isPlaceAddedAnywhere(String placeName) {
+    return days.any((day) => day.places.contains(placeName));
+  }
+
+  int? getDayIndexWherePlaceAdded(String placeName) {
+    for (int i = 0; i < days.length; i++) {
+      if (days[i].places.contains(placeName)) {
+        return i;
+      }
+    }
+    return null;
+  }
+
+  void removePlaceFromDay(String placeName) {
+    final index = getDayIndexWherePlaceAdded(placeName);
+    if (index != null) {
+      setState(() {
+        days[index].places.remove(placeName);
+      });
+    }
+  }
 
   void generateDays() {
     days = List.generate(
@@ -75,19 +99,17 @@ class _CityDetailsScreenState extends State<CityDetailsScreen> {
   }
 
   Future<void> loadWeather() async {
-    final result = await WeatherService.fetchWeather(
+    weather = await WeatherService.fetchWeather(
       widget.city.lat,
       widget.city.lon,
     );
-    setState(() {
-      weather = result;
-      loadingWeather = false;
-    });
   }
 
   Future<void> loadPlaces() async {
-    places =
-    await PlaceService.fetchPlaces(widget.city.lat, widget.city.lon);
+    places = await PlaceService.fetchPlaces(
+      widget.city.lat,
+      widget.city.lon,
+    );
     setState(() => loadingPlaces = false);
   }
 
@@ -101,122 +123,278 @@ class _CityDetailsScreenState extends State<CityDetailsScreen> {
     );
 
     await TripStorageService.saveTrip(trip);
-    if (!mounted) return;
 
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text("Trip Saved")));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text("Trip saved successfully ✈️")),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final currentDay =
-    days.isEmpty ? null : days[selectedDay];
+    final currentDay = days.isEmpty ? null : days[selectedDay];
 
     return Scaffold(
-      appBar: AppBar(title: Text(widget.city.name)),
+      backgroundColor: const Color(0xFFF8FAFC),
       body: loadingPlaces
           ? const Center(child: CircularProgressIndicator())
-          : ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          CachedNetworkImage(
-            imageUrl: widget.city.imageUrl,
-            height: 200,
-            fit: BoxFit.cover,
-          ),
-
-          const SizedBox(height: 16),
-
-          TextField(
-            controller: tripNameController,
-            decoration:
-            const InputDecoration(labelText: "Trip Name"),
-          ),
-
-          const SizedBox(height: 12),
-
-          Row(
-            children: [
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: () => pickDate(true),
-                  child: Text(startDate == null
-                      ? "Start Date"
-                      : startDate!
-                      .toLocal()
-                      .toString()
-                      .split(" ")[0]),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: () => pickDate(false),
-                  child: Text(endDate == null
-                      ? "End Date"
-                      : endDate!
-                      .toLocal()
-                      .toString()
-                      .split(" ")[0]),
-                ),
-              ),
-            ],
-          ),
-
-          if (days.isNotEmpty) ...[
-            const SizedBox(height: 16),
-
-            Row(
-              children: List.generate(
-                days.length,
-                    (i) => Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    label: Text("Day ${i + 1}"),
-                    selected: selectedDay == i,
-                    onSelected: (_) =>
-                        setState(() => selectedDay = i),
+          : CustomScrollView(
+        slivers: [
+          /// 🌆 HERO HEADER
+          SliverAppBar(
+            expandedHeight: 280,
+            pinned: true,
+            flexibleSpace: FlexibleSpaceBar(
+              title: Text(widget.city.name),
+              background: Stack(
+                fit: StackFit.expand,
+                children: [
+                  CachedNetworkImage(
+                    imageUrl: widget.city.imageUrl,
+                    fit: BoxFit.cover,
+                    errorWidget: (_, __, ___) =>
+                        Image.network(fallbackImage, fit: BoxFit.cover),
                   ),
-                ),
+                  Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.transparent,
+                          Colors.black.withOpacity(0.2),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
+          ),
 
-            const SizedBox(height: 16),
+          /// 📄 CONTENT
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  /// 🧳 TRIP INFO CARD
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.05),
+                          blurRadius: 12,
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      children: [
+                        TextField(
+                          controller: tripNameController,
+                          decoration: const InputDecoration(
+                            labelText: "Trip Name",
+                            prefixIcon: Icon(Icons.edit),
+                            border: InputBorder.none,
+                          ),
+                        ),
+                        const Divider(),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                icon: const Icon(Icons.date_range),
+                                onPressed: () => pickDate(true),
+                                label: Text(
+                                  startDate == null
+                                      ? "Start Date"
+                                      : startDate!
+                                      .toString()
+                                      .split(" ")[0],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                icon: const Icon(Icons.event),
+                                onPressed: () => pickDate(false),
+                                label: Text(
+                                  endDate == null
+                                      ? "End Date"
+                                      : endDate!
+                                      .toString()
+                                      .split(" ")[0],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
 
-            const Text("Places",
-                style:
-                TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  /// 🚀 CREATE / SAVE TRIP (ABOVE DAYS ✅)
+                  const SizedBox(height: 20),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      icon: const Icon(Icons.card_travel, color: Colors.white),
+                      onPressed: tripNameController.text.isEmpty ||
+                          startDate == null ||
+                          endDate == null
+                          ? null
+                          : saveTrip,
+                      label: const Text(
+                        "Create Trip",
+                        style: TextStyle(fontSize: 16,color: Colors.white),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF0FB9B1),
+                        padding:
+                        const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                      ),
+                    ),
+                  ),
 
-            ...places.map((p) {
-              final added =
-              currentDay!.places.contains(p.name);
-              return ListTile(
-                title: Text(p.name),
-                trailing: ElevatedButton(
-                  onPressed: added
-                      ? null
-                      : () {
-                    setState(() {
-                      currentDay.places.add(p.name);
-                    });
-                  },
-                  child: Text(added ? "Added" : "Add"),
-                ),
-              );
-            }),
+                  if (days.isNotEmpty) ...[
+                    const SizedBox(height: 28),
 
-            const SizedBox(height: 20),
+                    /// 🗓 DAY SELECTOR
+                    const Text(
+                      "Your Trip Days",
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
 
-            ElevatedButton.icon(
-              onPressed: tripNameController.text.isEmpty ||
-                  startDate == null ||
-                  endDate == null
-                  ? null
-                  : saveTrip,
-              icon: const Icon(Icons.save),
-              label: const Text("Save Trip"),
-            )
-          ]
+                    SizedBox(
+                      height: 42,
+                      child: ListView.builder(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: days.length,
+                        itemBuilder: (_, i) {
+                          return Padding(
+                            padding:
+                            const EdgeInsets.only(right: 10),
+                            child: ChoiceChip(
+                              label: Text("Day ${i + 1}"),
+                              selected: selectedDay == i,
+                              selectedColor:
+                              const Color(0xFF0FB9B1),
+                              labelStyle: TextStyle(
+                                color: selectedDay == i
+                                    ? Colors.white
+                                    : Colors.black,
+                              ),
+                              onSelected: (_) =>
+                                  setState(() => selectedDay = i),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+
+                    const SizedBox(height: 24),
+
+                    /// 📍 PLACES
+                    const Text(
+                      "Add Places to Day ${1}",
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+
+                    ...places.map((p) {
+                      final added = isPlaceAddedAnywhere(p.name);
+                      final addedDayIndex =
+                      getDayIndexWherePlaceAdded(p.name);
+
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: [
+                            BoxShadow(
+                              color:
+                              Colors.black.withOpacity(0.05),
+                              blurRadius: 10,
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.place,
+                                color: Color(0xFF0FB9B1)),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment:
+                                CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    p.name,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  if (added)
+                                    Text(
+                                      "Added to Day ${addedDayIndex! + 1}",
+                                      style: const TextStyle(
+                                        color: Colors.green,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            ElevatedButton(
+                              onPressed: () {
+                                if (added) {
+                                  removePlaceFromDay(p.name);
+                                } else {
+                                  setState(() {
+                                    currentDay!.places.add(p.name);
+                                  });
+                                }
+                              },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: added
+                                    ? Colors.grey.shade200
+                                    : const Color(0xFF0FB9B1),
+                              ),
+                              child: Text(
+                                added ? "Added" : "Add",
+                                style: TextStyle(
+                                  color: added
+                                      ? Colors.black
+                                      : Colors.white,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }),
+                  ],
+                ],
+              ),
+            ),
+          ),
         ],
       ),
     );

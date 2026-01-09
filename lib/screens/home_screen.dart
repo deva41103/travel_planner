@@ -17,9 +17,9 @@ class _HomeScreenState extends State<HomeScreen> {
   int _currentIndex = 0;
 
   final List<Widget> _pages = const [
-    DashboardScreen(),     // index 0 → Home
-    DestinationsScreen(),  // index 1
-    MyTripScreen(),        // index 2
+    DashboardScreen(),
+    DestinationsScreen(),
+    MyTripScreen(),
   ];
 
   void logout() async {
@@ -33,42 +33,110 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  String get title {
+    switch (_currentIndex) {
+      case 0:
+        return "Discover";
+      case 1:
+        return "Explore";
+      case 2:
+        return "My Trips";
+      default:
+        return "Smart Travel";
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return WillPopScope(
-      onWillPop: () async => false, // 🔒 disable back button
+      onWillPop: () async => false,
       child: Scaffold(
-        appBar: AppBar(
-          title: const Text("Smart Travel Planner"),
-          actions: [
-            IconButton(
-              icon: const Icon(Icons.logout),
-              onPressed: logout,
-            )
-          ],
+        backgroundColor: const Color(0xFFF8FAFC),
+
+        /// 🌈 CUSTOM TRAVEL APPBAR
+        appBar: PreferredSize(
+          preferredSize: const Size.fromHeight(72),
+          child: Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  Color(0xFF0FB9B1),
+                  Color(0xFF4FACFE),
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.vertical(
+                bottom: Radius.circular(22),
+              ),
+            ),
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                child: Row(
+                  children: [
+                    /// 🧭 TITLE
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          title,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 22,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const Text(
+                          "Smart Travel Planner",
+                          style: TextStyle(
+                            color: Colors.white70,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    const Spacer(),
+
+                    /// 🚪 LOGOUT
+                    IconButton(
+                      icon: const Icon(Icons.logout, color: Colors.white),
+                      onPressed: logout,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ),
 
         body: _pages[_currentIndex],
 
+        /// 🔽 BOTTOM NAV
         bottomNavigationBar: BottomNavigationBar(
           currentIndex: _currentIndex,
+          selectedItemColor: const Color(0xFF0FB9B1),
+          unselectedItemColor: Colors.grey,
           onTap: (index) {
-            setState(() {
-              _currentIndex = index;
-            });
+            setState(() => _currentIndex = index);
           },
           items: const [
             BottomNavigationBarItem(
               icon: Icon(Icons.dashboard),
-              label: "Dashboard",
+              label: "Home",
             ),
             BottomNavigationBarItem(
               icon: Icon(Icons.place),
-              label: "Destinations",
+              label: "Explore",
             ),
             BottomNavigationBarItem(
               icon: Icon(Icons.card_travel),
-              label: "My Trip",
+              label: "My Trips",
             ),
           ],
         ),

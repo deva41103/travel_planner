@@ -29,7 +29,7 @@ class _MyTripScreenState extends State<MyTripScreen> {
     loadTrips();
   }
 
-  /// ✏️ EDIT A SPECIFIC DAY
+  /// ✏️ EDIT DAY
   Future<void> editDay(int tripIndex, int dayIndex) async {
     final trip = trips[tripIndex];
     final day = trip.days[dayIndex];
@@ -84,9 +84,25 @@ class _MyTripScreenState extends State<MyTripScreen> {
   Widget build(BuildContext context) {
     if (trips.isEmpty) {
       return const Center(
-        child: Text(
-          "No trips saved yet",
-          style: TextStyle(fontSize: 18),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.travel_explore,
+                size: 72, color: Colors.grey),
+            SizedBox(height: 16),
+            Text(
+              "No trips yet",
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            SizedBox(height: 6),
+            Text(
+              "Your planned journeys will appear here ✈️",
+              style: TextStyle(color: Colors.grey),
+            ),
+          ],
         ),
       );
     }
@@ -97,65 +113,141 @@ class _MyTripScreenState extends State<MyTripScreen> {
       itemBuilder: (context, index) {
         final trip = trips[index];
 
-        return Card(
-          margin: const EdgeInsets.only(bottom: 16),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+        return Container(
+          margin: const EdgeInsets.only(bottom: 20),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(22),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.06),
+                blurRadius: 14,
+              ),
+            ],
           ),
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                /// 🧳 TRIP NAME
-                Text(
-                  trip.tripName,
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
+                /// 🧳 HEADER
+                Row(
+                  children: [
+                    const CircleAvatar(
+                      backgroundColor: Color(0xFFE6F6F5),
+                      child: Icon(Icons.card_travel,
+                          color: Color(0xFF0FB9B1)),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment:
+                        CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            trip.tripName,
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          Text(
+                            trip.cityName,
+                            style:
+                            const TextStyle(color: Colors.grey),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.delete,
+                          color: Colors.red),
+                      onPressed: () => deleteTrip(index),
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 10),
+
+                /// 📅 DATES
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF1F5F9),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    "${trip.startDate.toString().split(" ")[0]} → "
+                        "${trip.endDate.toString().split(" ")[0]}",
+                    style: const TextStyle(fontSize: 13),
                   ),
                 ),
 
-                const SizedBox(height: 4),
+                const SizedBox(height: 18),
 
-                /// 📍 CITY + DATES
-                Text(
-                  "${trip.cityName} · "
-                      "${trip.startDate.toLocal().toString().split(" ")[0]} → "
-                      "${trip.endDate.toLocal().toString().split(" ")[0]}",
-                  style: const TextStyle(color: Colors.grey),
-                ),
-
-                const SizedBox(height: 12),
-
-                /// 📅 DAY-WISE ITINERARY
+                /// 🗓 DAYS
                 ...trip.days.asMap().entries.map((entry) {
                   final dayIndex = entry.key;
                   final day = entry.value;
 
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        /// DAY BADGE
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF0FB9B1),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            "Day ${day.day}",
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+
+                        const SizedBox(width: 12),
+
+                        /// PLACES
                         Expanded(
                           child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                            crossAxisAlignment:
+                            CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                "Day ${day.day}",
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
+                              if (day.places.isEmpty)
+                                const Text(
+                                  "No places added",
+                                  style: TextStyle(
+                                      color: Colors.grey),
+                                )
+                              else
+                                ...day.places.map(
+                                      (p) => Padding(
+                                    padding:
+                                    const EdgeInsets.only(bottom: 2),
+                                    child: Text("• $p"),
+                                  ),
                                 ),
-                              ),
-                              ...day.places.map(
-                                    (p) => Text("• $p"),
-                              ),
                             ],
                           ),
                         ),
+
+                        /// EDIT
                         IconButton(
-                          icon: const Icon(Icons.edit, color: Colors.blue),
+                          icon: const Icon(Icons.edit,
+                              color: Color(0xFF0FB9B1)),
                           onPressed: () =>
                               editDay(index, dayIndex),
                         ),
@@ -163,15 +255,6 @@ class _MyTripScreenState extends State<MyTripScreen> {
                     ),
                   );
                 }),
-
-                /// 🗑 DELETE
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: IconButton(
-                    icon: const Icon(Icons.delete, color: Colors.red),
-                    onPressed: () => deleteTrip(index),
-                  ),
-                ),
               ],
             ),
           ),

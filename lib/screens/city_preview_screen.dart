@@ -9,6 +9,9 @@ import '../services/place_service.dart';
 import '../services/weather_service.dart';
 import 'city_details_screen.dart';
 
+const fallbackImage =
+    "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee";
+
 class CityPreviewScreen extends StatefulWidget {
   final City city;
   const CityPreviewScreen({super.key, required this.city});
@@ -50,17 +53,45 @@ class _CityPreviewScreenState extends State<CityPreviewScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFFF8FAFC),
       body: CustomScrollView(
         slivers: [
-          /// 🖼 IMAGE HEADER
+          /// 🖼 HERO IMAGE HEADER (WITH FALLBACK)
           SliverAppBar(
-            expandedHeight: 280,
+            expandedHeight: 300,
             pinned: true,
             flexibleSpace: FlexibleSpaceBar(
               title: Text(widget.city.name),
-              background: CachedNetworkImage(
-                imageUrl: widget.city.imageUrl,
-                fit: BoxFit.cover,
+              background: Stack(
+                fit: StackFit.expand,
+                children: [
+                  CachedNetworkImage(
+                    imageUrl: widget.city.imageUrl,
+                    fit: BoxFit.cover,
+                    placeholder: (_, __) => Container(
+                      color: Colors.grey.shade300,
+                      child: const Center(
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    ),
+                    errorWidget: (_, __, ___) => Image.network(
+                      fallbackImage,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                  Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.transparent,
+                          Colors.black.withOpacity(0.1),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -72,57 +103,95 @@ class _CityPreviewScreenState extends State<CityPreviewScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  /// CITY NAME
+                  /// 📍 CITY NAME
                   Text(
                     "${widget.city.name}, ${widget.city.country}",
                     style: const TextStyle(
-                      fontSize: 22,
+                      fontSize: 24,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
 
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 20),
 
-                  /// WEATHER
+                  /// 🌦 WEATHER CARD
                   const Text(
-                    "Climate",
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                    "Climate Overview 🌤",
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 10),
 
                   if (loadingWeather)
-                    const CircularProgressIndicator()
+                    const Center(child: CircularProgressIndicator())
                   else if (weather != null)
-                    Text(
-                      "${weather!.temp.round()}°C · ${weather!.condition}",
-                      style: const TextStyle(fontSize: 16),
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [
+                            Color(0xFF4FACFE),
+                            Color(0xFF00F2FE),
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Row(
+                        mainAxisAlignment:
+                        MainAxisAlignment.spaceBetween,
+                        children: [
+                          WeatherInfo(
+                            icon: Icons.thermostat,
+                            label: "Temp",
+                            value: "${weather!.temp.round()}°C",
+                          ),
+                          WeatherInfo(
+                            icon: Icons.cloud,
+                            label: "Condition",
+                            value: weather!.condition,
+                          ),
+                          WeatherInfo(
+                            icon: Icons.water_drop,
+                            label: "Humidity",
+                            value: "${weather!.humidity}%",
+                          ),
+                          WeatherInfo(
+                            icon: Icons.air,
+                            label: "Wind",
+                            value: "${weather!.windSpeed} m/s",
+                          ),
+                        ],
+                      ),
                     ),
 
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 28),
 
-                  /// PLACES
+                  /// 🏛 TOP PLACES
                   const Text(
-                    "Top Places to Visit",
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                    "Top Places to Visit 🏛",
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 12),
 
                   if (loadingPlaces)
-                    const CircularProgressIndicator()
+                    const Center(child: CircularProgressIndicator())
+                  else if (places.isEmpty)
+                    const Text("No popular places found.")
                   else
                     Column(
                       children: places.take(5).map((p) {
-                        return ListTile(
-                          leading: const Icon(Icons.place,
-                              color: Colors.orange),
-                          title: Text(p.name),
-                        );
+                        return PlaceCard(place: p);
                       }).toList(),
                     ),
 
                   const SizedBox(height: 32),
 
-                  /// CREATE TRIP BUTTON
+                  /// 🚀 CREATE TRIP BUTTON
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
@@ -136,15 +205,20 @@ class _CityPreviewScreenState extends State<CityPreviewScreen> {
                         );
                       },
                       style: ElevatedButton.styleFrom(
+                        backgroundColor:
+                        const Color(0xFF0FB9B1),
                         padding:
-                        const EdgeInsets.symmetric(vertical: 14),
+                        const EdgeInsets.symmetric(vertical: 16),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(16),
                         ),
                       ),
                       child: const Text(
-                        "Create My Trip",
-                        style: TextStyle(fontSize: 16),
+                        "Create My Trip ✈️",
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
                   ),
@@ -153,6 +227,67 @@ class _CityPreviewScreenState extends State<CityPreviewScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// 🌦 WEATHER INFO ITEM
+class WeatherInfo extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+
+  const WeatherInfo({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Icon(icon, color: Colors.white),
+        const SizedBox(height: 6),
+        Text(
+          label,
+          style: const TextStyle(
+            color: Colors.white70,
+            fontSize: 12,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          value,
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// 🏛 PLACE CARD
+class PlaceCard extends StatelessWidget {
+  final Place place;
+
+  const PlaceCard({super.key, required this.place});
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      elevation: 4,
+      margin: const EdgeInsets.only(bottom: 12),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: ListTile(
+        leading: const Icon(Icons.place, color: Color(0xFF0FB9B1)),
+        title: Text(place.name),
       ),
     );
   }

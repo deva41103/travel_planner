@@ -15,30 +15,62 @@ class DBHelper {
 
     return await openDatabase(
       path,
-      version: 1,
+      version: 2,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE users (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT,
             email TEXT UNIQUE,
             password TEXT
           )
         ''');
       },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          await db.execute('ALTER TABLE users ADD COLUMN name TEXT');
+        }
+      },
     );
   }
 
-  static Future<int> signup(String email, String password) async {
+  /// 🔍 CHECK IF USER EXISTS
+  static Future<bool> userExists(String email) async {
     final dbClient = await db;
-    return await dbClient.insert('users', {
+    final res = await dbClient.query(
+      'users',
+      where: 'email = ?',
+      whereArgs: [email],
+    );
+    return res.isNotEmpty;
+  }
+
+  /// 🆕 SIGNUP WITH VALIDATION
+  static Future<bool> signup(
+      String name,
+      String email,
+      String password,
+      ) async {
+    final dbClient = await db;
+
+    final exists = await userExists(email);
+    if (exists) {
+      return false; // user already exists
+    }
+
+    await dbClient.insert('users', {
+      'name': name,
       'email': email,
       'password': password,
     });
+
+    return true;
   }
 
+  /// 🔐 LOGIN
   static Future<bool> login(String email, String password) async {
     final dbClient = await db;
-    var res = await dbClient.query(
+    final res = await dbClient.query(
       'users',
       where: 'email = ? AND password = ?',
       whereArgs: [email, password],
