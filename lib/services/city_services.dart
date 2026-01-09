@@ -5,6 +5,11 @@ import '../models/city_model.dart';
 class CityService {
   static const apiKey = "d6d55a5093914ccc857f9f4ac890da64";
 
+  // 🔒 ONE SAFE IMAGE (NO SSL ISSUES)
+  static const String fallbackImage =
+      "https://images.unsplash.com/photo-1467269204594-9661b134dd2b"
+      "?auto=format&fit=crop&w=800&q=80";
+
   static Future<List<City>> searchCities(String query) async {
     final url =
         "https://api.geoapify.com/v1/geocode/autocomplete"
@@ -17,18 +22,16 @@ class CityService {
 
     return data.map((e) {
       final props = e['properties'];
+
       return City(
-        name: props['city'] ?? props['name'],
-        country: props['country'] ?? '',
-        lat: props['lat'],
-        lon: props['lon'],
-        imageUrl: _fallbackImage(props['city'] ?? ''),
+        name: props['city'] ?? props['name'] ?? "Unknown",
+        country: props['country'] ?? "",
+        lat: (props['lat'] as num).toDouble(),
+        lon: (props['lon'] as num).toDouble(),
+
+        /// 🔥 ALWAYS SAFE IMAGE
+        imageUrl: fallbackImage,
       );
     }).toList();
-  }
-
-  /// 🖼 Simple image fallback (you can improve later)
-  static String _fallbackImage(String city) {
-    return "https://source.unsplash.com/600x400/?$city,city";
   }
 }
