@@ -41,6 +41,7 @@ dependencies:
   cached_network_image: ^3.4.1
   path_provider: ^2.1.5
   path_provider_android: ^2.2.19
+  flutter_dotenv: ^6.0.0
 
 dev_dependencies:
   flutter_test:
@@ -58,6 +59,8 @@ dev_dependencies:
 
 # The following section is specific to Flutter packages.
 flutter:
+  assets:
+    - assets/creds/.env
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in

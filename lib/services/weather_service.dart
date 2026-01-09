@@ -1,9 +1,10 @@
 import 'dart:convert';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
 import '../models/weather_model.dart';
 
 class WeatherService {
-  static const apiKey = "c2f4f271b0a52955fcc60b8580c5dc33";
+  static String get apiKey => dotenv.env['Weather_api_key'] ?? "";
 
   static Future<Weather?> fetchWeather(double lat, double lon) async {
     final url =
