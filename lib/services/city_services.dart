@@ -1,37 +1,70 @@
 import 'dart:convert';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
 import '../models/city_model.dart';
 
 class CityService {
-  static const apiKey = "d6d55a5093914ccc857f9f4ac890da64";
+  static String get geoApiKey =>
+      dotenv.env['GEOAPIFY_API_KEY'] ?? "";
 
-  // 🔒 ONE SAFE IMAGE (NO SSL ISSUES)
-  static const String fallbackImage =
-      "https://images.unsplash.com/photo-1467269204594-9661b134dd2b"
-      "?auto=format&fit=crop&w=800&q=80";
+  static String get unsplashKey =>
+      dotenv.env['UNSPLASH_API_KEY'] ?? "";
 
+  static const fallbackImage =
+      "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee";
+
+  /// 🔍 SEARCH CITIES + REAL IMAGES
   static Future<List<City>> searchCities(String query) async {
-    final url =
+    final geoUrl =
         "https://api.geoapify.com/v1/geocode/autocomplete"
-        "?text=$query&type=city&limit=10&apiKey=$apiKey";
+        "?text=$query&type=city&limit=10&apiKey=$geoApiKey";
 
-    final res = await http.get(Uri.parse(url));
-    if (res.statusCode != 200) return [];
+    final geoRes = await http.get(Uri.parse(geoUrl));
+    if (geoRes.statusCode != 200) return [];
 
-    final data = json.decode(res.body)['features'] as List;
+    final List features =
+    json.decode(geoRes.body)['features'];
 
-    return data.map((e) {
+    List<City> cities = [];
+
+    for (var e in features) {
       final props = e['properties'];
 
-      return City(
-        name: props['city'] ?? props['name'] ?? "Unknown",
-        country: props['country'] ?? "",
-        lat: (props['lat'] as num).toDouble(),
-        lon: (props['lon'] as num).toDouble(),
+      final cityName = props['city'] ?? props['name'];
+      if (cityName == null) continue;
 
-        /// 🔥 ALWAYS SAFE IMAGE
-        imageUrl: fallbackImage,
+      final image = await _fetchCityImage(cityName);
+
+      cities.add(
+        City(
+          name: cityName,
+          country: props['country'] ?? "",
+          lat: (props['lat'] as num).toDouble(),
+          lon: (props['lon'] as num).toDouble(),
+          imageUrl: image,
+        ),
       );
-    }).toList();
+    }
+
+    return cities;
+  }
+
+  /// 🖼 GET REAL IMAGE FROM UNSPLASH
+  static Future<String> _fetchCityImage(String city) async {
+    try {
+      final url =
+          "https://api.unsplash.com/search/photos"
+          "?query=$city city&per_page=1&client_id=$unsplashKey";
+
+      final res = await http.get(Uri.parse(url));
+      if (res.statusCode != 200) return fallbackImage;
+
+      final data = json.decode(res.body);
+      if (data['results'].isEmpty) return fallbackImage;
+
+      return data['results'][0]['urls']['regular'];
+    } catch (_) {
+      return fallbackImage;
+    }
   }
 }

@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:travelplan/screens/mytrip_screen.dart';
+
+import 'destinations_screen.dart';
 
 const fallbackImage =
     "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee";
@@ -95,7 +98,15 @@ class DashboardScreen extends StatelessWidget {
             children: [
               Expanded(
                 child: ElevatedButton.icon(
-                  onPressed: () {},
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            DestinationsScreen(),
+                      ),
+                    );
+                  },
                   icon: const Icon(Icons.explore),
                   label: const Text("Explore"),
                   style: ElevatedButton.styleFrom(
