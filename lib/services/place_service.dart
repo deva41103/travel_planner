@@ -1,9 +1,11 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../models/place_model.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 class PlaceService {
-  static const apiKey = "d6d55a5093914ccc857f9f4ac890da64";
+  static String get apiKey =>
+      dotenv.env['GEOAPIFY_API_KEY'] ?? "";
 
   static Future<List<Place>> fetchPlaces(double lat, double lon) async {
     final url =
